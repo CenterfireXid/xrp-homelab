@@ -2,6 +2,18 @@
 
 Notable deployment, configuration, and documentation changes to XRP Homelab are recorded here. Minor editorial fixes do not require a changelog entry.
 
+## 2026-12-05
+
+### Changed
+
+- Updated the repository's Home Assistant Compose image reference to `ghcr.io/home-assistant/home-assistant:2026.12.0`, matching the previously verified running release.
+
+### Documentation
+
+- Documented the completed Home Assistant `2026.9.3` to `2026.12.0` upgrade and its built-in Marketplace, which replaces standalone HACS.
+- Documented Open Green Button integration with El Paso Electric and historical grid-consumption imports through the `Electricity Forward` statistic.
+- Documented verified remote iPhone Companion App access over Tailscale.
+
 ## 2026-11-25
 
 ### Added
