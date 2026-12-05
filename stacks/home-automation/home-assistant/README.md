@@ -2,7 +2,7 @@
 
 Home Assistant is the home automation platform for XRP Homelab. It runs as Home Assistant Container on the Raspberry Pi 5 and keeps its persistent configuration under `/srv/docker/home-assistant`.
 
-The deployment is intentionally local-first where the device protocol supports it. Bluetooth devices can use the Raspberry Pi adapter or an ESPHome Bluetooth proxy, Zigbee uses a network-attached SONOFF Dongle Max through ZHA, and the Ecobee thermostat uses a local HomeKit Device integration.
+The deployment is local-first where supported: Raspberry Pi Bluetooth and an ESPHome proxy, ZHA through the SONOFF Dongle Max, and Ecobee through HomeKit Device. The iPhone Companion App has Tailscale remote access, while Open Green Button imports historical Electric usage through the built-in Marketplace.
 
 ## Purpose
 
@@ -17,8 +17,8 @@ The repository documents the platform, network adapters, persistence, recovery p
 | Platform | Raspberry Pi 5 (ARM64) |
 | Deployment method | Docker Compose |
 | Installation method | Home Assistant Container |
-| Image | `ghcr.io/home-assistant/home-assistant:2026.9.3` |
-| Installed version | `2026.9.3` |
+| Image | `ghcr.io/home-assistant/home-assistant:2026.12.0` |
+| Installed version | `2026.12.0` |
 | Compose project | `home-assistant` |
 | Container | `homeassistant` |
 | Database | SQLite |
@@ -64,6 +64,8 @@ Home Assistant uses the Raspberry Pi's onboard Bluetooth adapter and a network-c
 The SONOFF Dongle Max is a PoE/Ethernet Zigbee coordinator on the Homelab network. Home Assistant auto-discovered it and configured ZHA using the Silicon Labs `ezsp` radio type over a TCP socket.
 
 The Ecobee thermostat is paired through Home Assistant's HomeKit Device integration. This path is local over the LAN and does not require an Apple Home hub for Home Assistant control.
+
+The built-in Marketplace (introduced in Home Assistant 2026.11 as the HACS successor) manages community content. Open Green Button was installed from Marketplace to import electricity usage from my local utility company. That integration relies on utility/cloud authorization and is unfortunately not a local meter connection.
 
 ## Directory Structure
 
@@ -112,7 +114,7 @@ Deployed configuration:
 ```yaml
 services:
   homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:2026.9.3
+    image: ghcr.io/home-assistant/home-assistant:2026.12.0
     container_name: homeassistant
     restart: unless-stopped
     stop_grace_period: 60s
@@ -164,13 +166,13 @@ Current connectivity paths include:
 
 The Dongle Max uses wired Ethernet rather than Wi-Fi for the coordinator connection. SONOFF recommends Ethernet when using its TCP-based ZHA connection because coordinator reliability depends on stable network connectivity.
 
-For security, there is no public Internet exposure. Remote access uses the homelab's existing private remote-access layer rather than a Home Assistant port-forward in this stack.
+For security, there is no public Internet exposure. Remote access via WebUI and the HA iPhone companion app uses Tailscale for secure remote-access rather than a Home Assistant port-forward in this stack.
 
 ## Configuration
 
 | Setting | Value | Reason |
 | --- | --- | --- |
-| Image | `ghcr.io/home-assistant/home-assistant:2026.9.3` | Pins the verified running release |
+| Image | `ghcr.io/home-assistant/home-assistant:2026.12.0` | Pins the verified running release |
 | `TZ` | `America/Denver` | Matches the host deployment |
 | Network mode | `host` | Supports LAN discovery and local smart-home protocols |
 | `NET_ADMIN` | Added | Required for full Bluetooth adapter management in Home Assistant Container |
@@ -325,7 +327,15 @@ The verified integration provides local thermostat control over the LAN.
 
 If the thermostat and Home Assistant are separated by VLANs, HomeKit discovery may require an mDNS reflector/proxy and appropriate inter-VLAN firewall policy.
 
-### 11. Verify in Portainer
+### 11. Configure community utility integration (optional)
+ 
+After onboarding, open **Settings → Marketplace** and locate **Open Green Button**. Follow its current installation and provider-authorization instructions if Electric data import is desired. Select the utility's imported **Electricity Forward** statistic for grid consumption in the Energy dashboard. A fresh installation needs its own authorization.
+
+### 12. Configure iPhone remote access (optional)
+
+Install and sign in to the Home Assistant Companion App on the iPhone. Connect the iPhone to the same private Tailscale network as the Rspberry Pi. Set the Companion App's internal URL to `http://<PI-LAN-IP>:8123` and external URL to `http://<PI-TAILSCALE-IP>:8123` in its server connection settings. Test first on the LAN, then with Wi-Fi disabled and Tailscale connected on cellular. Do not forward TCP `8123` on the Internet router.
+
+### 13. Verify in Portainer
 
 Confirm Portainer automatically detects the Compose-created container and labels:
 
@@ -526,6 +536,7 @@ Verify at minimum:
 - A representative Bluetooth device.
 - A representative Zigbee device when one is deployed.
 - Ecobee HomeKit control.
+- Built-in Marketplace availability and Open Green Button utility data, where configured.
 - Automations and persistence.
 
 If the update introduces a regression, restore the pre-update backup rather than repeatedly changing unrelated settings.
@@ -680,3 +691,7 @@ The verified current Compose definition does not include `DISABLE_JEMALLOC`.
 - ESPHome Bluetooth Proxy: https://esphome.io/components/bluetooth_proxy/
 - SONOFF Dongle Max ZHA guide: https://dongle.sonoff.tech/guide/dongle-m/donglem_connecting_to_home_assistant_via_zha/
 - Home Assistant Core releases: https://github.com/home-assistant/core/releases
+- Home Assistant Marketplace / HACS: https://www.home-assistant.io/blog/2026/11/04/release-202611/
+- Open Green Button: https://github.com/rocketraman/open-green-button
+- Home Assistant Companion App: https://companion.home-assistant.io/
+- Tailscale: https://tailscale.com/docs
